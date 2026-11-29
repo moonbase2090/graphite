@@ -246,7 +246,7 @@ dependencies = [
 
 [[package]]
 name = "graphite-core"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "proptest",
  "toml",
@@ -255,14 +255,14 @@ dependencies = [
 
 [[package]]
 name = "graphite-css"
-version = "0.1.0"
+version = "0.1.8"
 dependencies = [
  "graphite-core",
 ]
 
 [[package]]
 name = "graphite-tui"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "criterion",
  "graphite-core",
