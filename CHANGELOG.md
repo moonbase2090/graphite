@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Document every public item in `graphite-core` and `graphite-css` and turn on the `missing_docs` lint in both crates. CI runs clippy and rustdoc with `-D warnings`, so an undocumented public item now fails the build.
 - Add the `graphite-css` token generator, prefixed web roles, shared JavaScript controls and navigation, and the excluded `graphite-dioxus` components for web apps. The generated theme sheet follows app theme/scheme choices and derives control borders to meet 3:1 contrast.
 
 ## [0.1.7] - 2026-11-04

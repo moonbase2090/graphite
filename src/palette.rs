@@ -7,30 +7,50 @@ use crate::{Rgb, ThemeVariant, Tokens};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Ansi16 {
+    /// Slot 0, black.
     Black = 0,
+    /// Slot 1, red.
     Red = 1,
+    /// Slot 2, green.
     Green = 2,
+    /// Slot 3, yellow.
     Yellow = 3,
+    /// Slot 4, blue.
     Blue = 4,
+    /// Slot 5, magenta.
     Magenta = 5,
+    /// Slot 6, cyan.
     Cyan = 6,
+    /// Slot 7, white.
     White = 7,
+    /// Slot 8, bright black.
     BrightBlack = 8,
+    /// Slot 9, bright red.
     BrightRed = 9,
+    /// Slot 10, bright green.
     BrightGreen = 10,
+    /// Slot 11, bright yellow.
     BrightYellow = 11,
+    /// Slot 12, bright blue.
     BrightBlue = 12,
+    /// Slot 13, bright magenta.
     BrightMagenta = 13,
+    /// Slot 14, bright cyan.
     BrightCyan = 14,
+    /// Slot 15, bright white.
     BrightWhite = 15,
 }
 
 /// One precomputed token. Resolve once when the theme changes, outside rendering.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TerminalToken {
+    /// `Tokens` field name, such as `"ground"` or `"text"`.
     pub name: &'static str,
+    /// Truecolor value from the theme.
     pub rgb: Rgb,
+    /// Nearest xterm 256-color index to `rgb`.
     pub xterm256: u8,
+    /// Semantic 16-color slot for terminals without 256 colors.
     pub ansi16: Ansi16,
 }
 

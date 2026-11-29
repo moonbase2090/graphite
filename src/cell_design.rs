@@ -20,11 +20,17 @@ pub enum BorderStyle {
 /// Border symbols in clockwise corner order, then horizontal and vertical edges.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BorderGlyphs {
+    /// Top-left corner.
     pub top_left: char,
+    /// Top-right corner.
     pub top_right: char,
+    /// Bottom-right corner.
     pub bottom_right: char,
+    /// Bottom-left corner.
     pub bottom_left: char,
+    /// Top and bottom edges.
     pub horizontal: char,
+    /// Left and right edges.
     pub vertical: char,
 }
 
