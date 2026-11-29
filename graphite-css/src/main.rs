@@ -1,3 +1,6 @@
+//! Print the generated web theme stylesheet, write it with `--write`, or
+//! check the committed copies with `--check`.
+
 use std::{env, fs, path::PathBuf, process::ExitCode};
 
 fn target() -> PathBuf {
