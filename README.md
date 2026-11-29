@@ -1,15 +1,23 @@
 # Graphite
 
-Graphite is the shared design layer for Moonbase terminal tools: one set of
-design tokens, the geometry of the window chrome, and the pure algorithms that
-turn a host theme into readable colors. It has no renderer of its own.
+Graphite is the shared design layer for Moonbase terminal and web apps: one
+set of design tokens, the geometry of the window chrome, and the pure
+algorithms that turn a host theme into readable colors. `graphite-core` has no
+renderer of its own; the packages below draw it.
 
-| Crate | What it is |
+| Package | What it is |
 | --- | --- |
 | `graphite-core` (this package) | Tokens, color math, theme derivation, and pixel-space layouts for the tabs bar, side rail, sidebar, pane header, legend, and theme picker. |
 | `graphite-tui` (`graphite-tui/`) | Ratatui widgets that draw those layouts on a terminal cell grid, colored only from tokens. |
+| `graphite-lunatui` (`graphite-lunatui/`) | The same chrome as lunatui widgets, plus `StatusDot`, `Chip`, and `Badge`. |
+| `graphite-css` (`graphite-css/`) | Generates the web token sheet (`--gr-` CSS custom properties) for every theme and scheme from `graphite-core`. |
+| `@moonbase2090/graphite-ui` (`web/ui/`) | Unbundled ES modules and CSS for web apps: button, field, confirm dialog, side rail, room list, theme menu, and icon. |
+| `graphite-dioxus` (`graphite-dioxus/`) | The same seven web components as Dioxus components, over the same markup and CSS. |
 
-Both crates require Rust 1.85 and are not published to crates.io yet.
+`graphite-core`, `graphite-tui`, and `graphite-css` require Rust 1.85.
+`graphite-lunatui` and `graphite-dioxus` build on Rust 1.88 outside the
+workspace. Nothing is published to crates.io or npm yet. The web layer is
+described in [docs/web-ui-design.md](https://github.com/moonbase2090/graphite/blob/main/docs/web-ui-design.md).
 
 ## Token model
 
@@ -32,6 +40,8 @@ truecolor RGB values, before terminal palette quantization or later blending.
 | Flag | Default | Adds |
 | --- | --- | --- |
 | `motion` | off | Light-cycle easing and progress helpers (`MotionCurve`, `light_cycle_traced_samples`). |
+| `cell-design` | off | Cell spacing scale, block-title inset, border glyphs with an ASCII fallback, and sub-cell glyph order. |
+| `pixel-buffer` | off | `PixelBuffer` and `Rgba`: CPU RGBA pixel-buffer primitives. |
 | `series` | off | `Tokens::series`: six categorical chart colors per palette, plus `SERIES_DARK` and `SERIES_LIGHT`. |
 | `states` | off | `state_style`: focus, selection, disabled, error, and hover styles at truecolor, 256-color, and 16-color depth. |
 | `serde` | off | `Tokens::to_toml` and `Tokens::from_toml` for TOML theme files; adds the `toml` dependency. |
