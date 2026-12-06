@@ -32,12 +32,13 @@ const NOT_PAGES: [&str; 2] = ["README.md", "STANDARD.md"];
 /// Exported widget types that are not elements.
 const EXEMPT: [&str; 1] = ["CellMetrics"];
 /// Core modules that hold an element's layout; each must be a Source of some page.
-const CHROME_MODULES: [&str; 9] = [
+const CHROME_MODULES: [&str; 10] = [
     "src/tabs_bar.rs",
     "src/tabs_bar_agent.rs",
     "src/side_rail.rs",
     "src/side_rail_agent.rs",
     "src/sidebar.rs",
+    "src/sidebar_agent.rs",
     "src/pane.rs",
     "src/legend.rs",
     "src/picker.rs",
