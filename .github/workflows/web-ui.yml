@@ -28,6 +28,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/ui/package-lock.json
+      - name: Check that every web UI export has JSDoc
+        run: node web/ui/tests/check-docs.mjs
+      - name: Test the JSDoc check and the theme catalog
+        run: node --test web/ui/tests/*.test.mjs
       - run: npm ci
         working-directory: web/ui
       - run: npx playwright install --with-deps chromium
