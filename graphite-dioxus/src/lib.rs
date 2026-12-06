@@ -1,5 +1,7 @@
 //! Dioxus components implementing the Graphite UI HTML contracts.
 
+#![warn(missing_docs)]
+
 use dioxus::prelude::*;
 use dioxus::web::WebEventExt;
 use wasm_bindgen::JsCast;
@@ -12,18 +14,26 @@ pub const STYLESHEET: &str = concat!(
     include_str!("../../web/ui/components.css"),
 );
 
+/// Visual weight of a [`Button`], written to its `data-variant` attribute.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ButtonVariant {
+    /// The main action of a view.
     #[default]
     Primary,
+    /// A quiet action with no filled background.
     Ghost,
+    /// An action that destroys something, drawn in the fault color.
     Danger,
 }
 
+/// One destination in a [`SideRail`] or a [`RoomList`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NavigationItem {
+    /// Stable identifier, compared with the `current_id` the list is given.
     pub id: String,
+    /// Text shown for the destination.
     pub label: String,
+    /// Link the destination points to.
     pub href: String,
 }
 
@@ -37,6 +47,7 @@ impl ButtonVariant {
     }
 }
 
+/// A push button with a [`ButtonVariant`]. `onclick` runs when it is pressed.
 #[component]
 pub fn Button(variant: ButtonVariant, onclick: EventHandler<()>, children: Element) -> Element {
     rsx! {
@@ -168,10 +179,14 @@ pub fn RoomList(items: Vec<NavigationItem>, current_id: String) -> Element {
     }
 }
 
+/// A drawn icon for [`Icon`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IconName {
+    /// A paperclip, for attachments.
     Paperclip,
+    /// A panel with its rail edge and an arrow pointing in, to collapse the rail.
     RailCollapse,
+    /// A panel with its rail edge and an arrow pointing out, to expand the rail.
     RailExpand,
 }
 
