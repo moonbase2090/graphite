@@ -5,7 +5,8 @@ import { themeIds } from "./theme-catalog.js";
  *
  * Reads the saved choice for `storageKey` (a theme id string, or JSON with
  * `theme` and `scheme`), then sets `data-theme` on the root element and
- * `data-scheme` when the choice is `light` or `dark`. An unknown or missing
+ * `data-scheme` when the choice is `light` or `dark`; any other choice clears
+ * `data-scheme`, so the system color scheme applies. An unknown or missing
  * theme falls back to `fallbackTheme`, then to `graphite`. A storage error is
  * treated as no saved choice.
  *

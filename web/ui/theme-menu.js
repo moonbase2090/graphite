@@ -18,8 +18,8 @@ function savedTheme(storage, key, fallback) {
  * The menu closes on Escape and on a click outside it, and stops listening
  * once it is removed from the document.
  *
- * @param {object} [options] Menu options.
- * @param {string} options.storageKey Key to save the choice under. Required.
+ * @param {object} options Menu options. `storageKey` is required.
+ * @param {string} options.storageKey Key to save the choice under.
  * @param {string} [options.fallbackTheme="indigo"] Theme id marked default and used when nothing valid is saved.
  * @param {Pick<Storage, "getItem" | "setItem"> | null} [options.storage] Storage to use; `localStorage` when omitted, none when `null`.
  * @returns {HTMLDetailsElement} The new, detached menu element.
