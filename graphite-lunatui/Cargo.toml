@@ -10,8 +10,9 @@ description = "Lunatui chrome widgets drawn from Graphite tokens."
 
 [dependencies]
 graphite-core = { path = ".." }
-lunatui-core = { git = "https://github.com/moonbase2090/lunatui", rev = "58f6aeacf023f388524f7c4f34b414252ce9d26d" }
-lunatui-theme = { git = "https://github.com/moonbase2090/lunatui", rev = "58f6aeacf023f388524f7c4f34b414252ce9d26d" }
-lunatui-widgets = { git = "https://github.com/moonbase2090/lunatui", rev = "58f6aeacf023f388524f7c4f34b414252ce9d26d", default-features = false }
+lunatui-core = { git = "https://github.com/moonbase2090/lunatui", rev = "e34c5b9a0b4f389fa880f3086a17117170271445" }
+lunatui-runtime = { git = "https://github.com/moonbase2090/lunatui", rev = "e34c5b9a0b4f389fa880f3086a17117170271445", default-features = false }
+lunatui-theme = { git = "https://github.com/moonbase2090/lunatui", rev = "e34c5b9a0b4f389fa880f3086a17117170271445" }
+lunatui-widgets = { git = "https://github.com/moonbase2090/lunatui", rev = "e34c5b9a0b4f389fa880f3086a17117170271445", default-features = false }
 
 [workspace]

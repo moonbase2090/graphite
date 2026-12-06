@@ -52,7 +52,7 @@ pub use pane::PaneChrome;
 pub use picker::Picker;
 pub use side_rail::SideRail;
 pub use sidebar::Sidebar;
-pub use tabs_bar::TabsBar;
+pub use tabs_bar::{tabs_bar_request, TabsBar, TabsBarIds};
 
 /// The Quick start of each element page in `docs/elements` that only this crate has, compiled
 /// and run as a doctest.

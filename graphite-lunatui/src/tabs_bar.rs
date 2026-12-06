@@ -2,25 +2,152 @@
 // SPDX-License-Identifier: MIT
 
 //! Tabs bar widget: the lunatui rendering of the same [`BarLayout`] the
-//! Ratatui crate draws, cell for cell.
+//! Ratatui crate draws, cell for cell, and the registration of its parts as
+//! lunatui named controls.
 
 use crate::cells::{cell_rect, display_width, fill, mid_row, text, CELL_W};
 use crate::style::{dot_color, style, text_style};
-use graphite_core::{BarLayout, Tokens};
+use graphite_core::{
+    bar_controls, BarControl, BarLayout, BarRequest, BarRole, BarState, TabRef, Tokens,
+};
 use lunatui_core::{Rect, Size};
+use lunatui_runtime::{AccessibilityRole, Action, ControlMetadata, HitId};
 use lunatui_widgets::{RenderCx, Widget};
 
 /// Draws a [`BarLayout`] computed by [`crate::tabs_bar_layout`].
 pub struct TabsBar<'a> {
     layout: &'a BarLayout,
     tokens: &'a Tokens,
+    controls: Option<(TabsBarIds, BarState)>,
 }
 
 impl<'a> TabsBar<'a> {
     /// Creates the widget.
     #[must_use]
     pub fn new(layout: &'a BarLayout, tokens: &'a Tokens) -> Self {
-        Self { layout, tokens }
+        Self {
+            layout,
+            tokens,
+            controls: None,
+        }
+    }
+
+    /// Registers every part of the bar as a lunatui named control when the frame's
+    /// [`RenderCx`] has a hit map: the space selector, each tab, each close mark, the new-tab
+    /// button and the command field, with the ids `ids` gives them and the focus and open
+    /// state in `state`. Drawing does not change.
+    #[must_use]
+    pub fn controls(mut self, ids: TabsBarIds, state: BarState) -> Self {
+        self.controls = Some((ids, state));
+        self
+    }
+
+    fn register(&self, area: Rect, cx: &mut RenderCx<'_>) {
+        let Some((ids, state)) = self.controls else {
+            return;
+        };
+        for control in bar_controls(self.layout, state) {
+            let (Some(id), Some(cells)) = (ids.id(control.control), cell_rect(area, control.rect))
+            else {
+                continue;
+            };
+            cx.register_control(Some(id), cells, 0, || {
+                ControlMetadata::new(control.name, role(control.role))
+                    .selected(control.selected)
+                    .checked(control.expanded)
+            });
+        }
+    }
+}
+
+/// The lunatui role for a tabs-bar role.
+fn role(role: BarRole) -> AccessibilityRole {
+    match role {
+        BarRole::Tab => AccessibilityRole::Tab,
+        BarRole::ComboBox => AccessibilityRole::ComboBox,
+        BarRole::Button => AccessibilityRole::Button,
+        BarRole::TextInput => AccessibilityRole::TextInput,
+    }
+}
+
+/// The [`HitId`] of each tabs-bar control, counted up from `first`: the space selector gets
+/// `first`, the new-tab button `first + 1`, the command field `first + 2`, tab `n` gets
+/// `first + 3 + 2n` and its close mark the id after that.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TabsBarIds {
+    first: HitId,
+}
+
+impl TabsBarIds {
+    /// Ids that start at `first`. Keep the ids after it free for the bar.
+    #[must_use]
+    pub const fn new(first: HitId) -> Self {
+        Self { first }
+    }
+
+    /// The id of `control`, or `None` when it would overflow.
+    #[must_use]
+    pub fn id(&self, control: BarControl) -> Option<HitId> {
+        let offset = match control {
+            BarControl::SpaceMenu => 0,
+            BarControl::NewTab => 1,
+            BarControl::Command => 2,
+            BarControl::Tab(index) => index.checked_mul(2)?.checked_add(3)?,
+            BarControl::CloseTab(index) => index.checked_mul(2)?.checked_add(4)?,
+        };
+        let offset = u32::try_from(offset).ok()?;
+        self.first.0.checked_add(offset).map(HitId)
+    }
+
+    /// The control `id` names, or `None` for an id before `first`. It does not check that the
+    /// layout shows the control; [`graphite_core::bar_request`] does.
+    #[must_use]
+    pub fn control(&self, id: HitId) -> Option<BarControl> {
+        let offset = usize::try_from(id.0.checked_sub(self.first.0)?).ok()?;
+        Some(match offset {
+            0 => BarControl::SpaceMenu,
+            1 => BarControl::NewTab,
+            2 => BarControl::Command,
+            n if n % 2 == 1 => BarControl::Tab((n - 3) / 2),
+            n => BarControl::CloseTab((n - 4) / 2),
+        })
+    }
+}
+
+/// The core request a lunatui agent's `action` on `control` stands for, so a host passes an
+/// agent's request to [`graphite_core::bar_request`] and gets what the same click gives.
+///
+/// | Control | Action | Request |
+/// |---|---|---|
+/// | any but the command field | `Focus` | [`BarRequest::Focus`] |
+/// | a tab | `Select` | [`BarRequest::SelectTab`] |
+/// | a close mark | `Activate` | [`BarRequest::CloseTab`] |
+/// | the space selector | `Activate` | [`BarRequest::SetSpaceMenu`], opening it when closed and closing it when open |
+/// | the new-tab button | `Activate` | [`BarRequest::NewTab`] |
+/// | the command field | `Focus` | [`BarRequest::OpenCommand`], as a click on it does |
+///
+/// Any other pair returns `None`: the bar does not reorder tabs, choose a space or take
+/// command text, so the host handles those.
+#[must_use]
+pub fn tabs_bar_request(
+    control: BarControl,
+    action: &Action,
+    state: BarState,
+) -> Option<BarRequest<'static>> {
+    match (control, action) {
+        (BarControl::Command, Action::Focus) => Some(BarRequest::OpenCommand),
+        (control, Action::Focus) => Some(BarRequest::Focus(control)),
+        (BarControl::Tab(index), Action::Select) => {
+            Some(BarRequest::SelectTab(TabRef::Index(index)))
+        }
+        (BarControl::CloseTab(index), Action::Activate) => {
+            Some(BarRequest::CloseTab(TabRef::Index(index)))
+        }
+        (BarControl::SpaceMenu, Action::Activate) => {
+            Some(BarRequest::SetSpaceMenu(!state.space_menu_open))
+        }
+        (BarControl::NewTab, Action::Activate) => Some(BarRequest::NewTab),
+        _ => None,
     }
 }
 
@@ -115,6 +242,7 @@ impl Widget for TabsBar<'_> {
                 );
             }
         }
+        self.register(area, cx);
     }
 
     fn measure(&self, avail: Size) -> Size {

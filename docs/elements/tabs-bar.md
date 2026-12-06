@@ -6,7 +6,7 @@ The window's top bar: a space selector, one chip per tab with its status, a new-
 
 | Fact | Value |
 |---|---|
-| Type | `graphite_core::BarLayout`, `graphite_core::TabText`, `graphite_core::TabSlot`, `graphite_core::Dot`, `graphite_core::BarHit`, `graphite_core::DropTarget`, `graphite_core::BarState`, `graphite_core::BarControl`, `graphite_core::NamedBarControl`, `graphite_core::BarRequest`, `graphite_core::BarKey`, `graphite_core::BarOutcome`, `graphite_tui::TabsBar`, `graphite_lunatui::TabsBar` |
+| Type | `graphite_core::BarLayout`, `graphite_core::TabText`, `graphite_core::TabSlot`, `graphite_core::Dot`, `graphite_core::BarHit`, `graphite_core::DropTarget`, `graphite_core::BarState`, `graphite_core::BarControl`, `graphite_core::NamedBarControl`, `graphite_core::BarRequest`, `graphite_core::BarKey`, `graphite_core::BarOutcome`, `graphite_tui::TabsBar`, `graphite_lunatui::TabsBar`, `graphite_lunatui::TabsBarIds` |
 | Crate | `graphite-core`, `graphite-tui`, `graphite-lunatui` |
 | Feature | always on |
 | Source | `src/tabs_bar.rs`, `src/tabs_bar_agent.rs`, `graphite-tui/src/tabs_bar.rs`, `graphite-lunatui/src/tabs_bar.rs`, `graphite-tui/src/layout.rs` (`tabs_bar_layout`), `graphite-lunatui/src/layout.rs` (`tabs_bar_layout`) |
@@ -144,7 +144,18 @@ The layout exposes what it laid out: `BarLayout` has `bar`, `dropdown`, `space_l
 | expand | `BarRequest::SetSpaceMenu` opens or closes the space menu, as a click on the selector does; `BarKey::Escape` closes it. `expanded` in `bar_controls` reads it. | The bar keeps only the open state; the host draws the menu and its spaces. |
 | read state | `bar_controls` gives each control's role, full name, rectangle, selection, focus and open state, and `BarLayout::dropped` counts the tabs left out. | none |
 
-The controls are a list a host or test reads. The lunatui widget does not yet register them as lunatui named controls.
+In `graphite-lunatui`, `TabsBar::controls(ids, state)` registers these controls with lunatui when the frame's `RenderCx` has a hit map: each gets its lunatui role, its name, its cells, `selected` for the selected tab, and, for the space selector, `checked` for whether the menu is open. Drawing does not change. A `TabsBarIds` built with `TabsBarIds::new(first)` gives each control its `HitId`: `TabsBarIds::id` maps a control to its id and `TabsBarIds::control` maps it back. To read focus, the host passes the focused control's id to `Agent::snapshot`. When a lunatui agent acts, the host takes the request, finds the control with `TabsBarIds::control`, and passes `tabs_bar_request(control, action, state)` to `bar_request`. That gives the same outcome as the click:
+
+| Control | Lunatui action | Request |
+|---|---|---|
+| any but the command field | `Focus` | `BarRequest::Focus` |
+| a tab | `Select` | `BarRequest::SelectTab` |
+| a close mark | `Activate` | `BarRequest::CloseTab` |
+| the space selector | `Activate` | `BarRequest::SetSpaceMenu`, opening it when closed and closing it when open |
+| the new-tab button | `Activate` | `BarRequest::NewTab` |
+| the command field | `Focus` | `BarRequest::OpenCommand` |
+
+Moving a tab, choosing a space and typing a command return `None`; the host handles those. The Ratatui widget has no named-control registry, so its hosts read `bar_controls` directly.
 
 ## Limits and edge cases
 
@@ -171,6 +182,14 @@ The controls are a list a host or test reads. The lunatui widget does not yet re
 | The `+` button and the command field | A click, the keys and a request agree; with no command field, a request for it answers `BarRequestError::NotFound`. | `new_tab_and_command_by_click_key_and_request_reach_the_same_state` |
 | Moving focus | The keys wrap at both ends and a request focuses by control or by label; moving focus neither switches tabs nor closes the menu. | `keys_and_focus_requests_move_focus_and_wrap` |
 | Two tabs with one label | A request by that label answers `BarRequestError::Ambiguous`; the index still works. | `requests_name_missing_and_ambiguous_tabs` |
+| A lunatui agent reads the bar | `Agent::snapshot` lists every shown control with its role, its full name, the selected tab, the focused control and whether the space menu is open, in the core's order. | `snapshot_lists_every_control_with_its_role_name_and_state` |
+| Registering controls | The drawn cells are the same with and without registration. | `registering_controls_does_not_change_the_drawing` |
+| A lunatui agent switches tabs | `Select` on a tab, by its full name, gives what a click on its middle cell gives; the hit map picks the same id there. | `an_agent_switches_tabs_as_a_click_does` |
+| A lunatui agent presses the other controls | Closing a tab, opening and closing the space menu, the `+` button and focusing the command field each match the click. | `an_agent_closes_a_tab_opens_the_menu_and_presses_the_buttons_as_clicks_do` |
+| A lunatui agent moves focus | `Focus` on a tab moves focus there, and the next snapshot shows it focused. | `an_agent_moves_focus_and_reads_it_back` |
+| Actions the bar does not take | Lunatui refuses `Activate` on a tab; moving a tab, choosing a space and setting command text map to no request. | `actions_the_bar_does_not_take_are_refused_or_left_to_the_host` |
+| Hit ids | Every control maps to its id and back; an id that would overflow is `None`. | `ids_map_to_controls_and_back` |
+| Tabs that did not fit, through lunatui | They are not registered, and lunatui answers `NotFound` for them. | `tabs_that_did_not_fit_are_not_registered` |
 | A tab closes under the focus | The next layout moves focus to the last tab, or to `+` when none is left. | `focus_follows_the_layout_after_a_tab_closes` |
 
 ## Related
@@ -203,4 +222,12 @@ The controls are a list a host or test reads. The lunatui widget does not yet re
 - `graphite-tui/tests/widgets.rs::widgets_clip_to_the_render_area`
 - `graphite-tui/tests/alloc.rs::render_allocates_nothing_for_every_widget`
 - `graphite-lunatui/tests/widgets.rs::tabs_bar_matches_the_ratatui_snapshot`
+- `graphite-lunatui/tests/agent.rs::snapshot_lists_every_control_with_its_role_name_and_state`
+- `graphite-lunatui/tests/agent.rs::registering_controls_does_not_change_the_drawing`
+- `graphite-lunatui/tests/agent.rs::an_agent_switches_tabs_as_a_click_does`
+- `graphite-lunatui/tests/agent.rs::an_agent_closes_a_tab_opens_the_menu_and_presses_the_buttons_as_clicks_do`
+- `graphite-lunatui/tests/agent.rs::an_agent_moves_focus_and_reads_it_back`
+- `graphite-lunatui/tests/agent.rs::actions_the_bar_does_not_take_are_refused_or_left_to_the_host`
+- `graphite-lunatui/tests/agent.rs::ids_map_to_controls_and_back`
+- `graphite-lunatui/tests/agent.rs::tabs_that_did_not_fit_are_not_registered`
 - `graphite-lunatui/tests/widgets.rs::tabs_bar_clears_cells_it_no_longer_draws`
