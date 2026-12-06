@@ -53,3 +53,18 @@ pub use picker::Picker;
 pub use side_rail::SideRail;
 pub use sidebar::Sidebar;
 pub use tabs_bar::TabsBar;
+
+/// The Quick start of each element page in `docs/elements` that only this crate has, compiled
+/// and run as a doctest.
+#[cfg(doctest)]
+pub mod element_pages {
+    /// The status dot page.
+    #[doc = include_str!("../../docs/elements/status-dot.md")]
+    pub struct StatusDotPage;
+    /// The chip page.
+    #[doc = include_str!("../../docs/elements/chip.md")]
+    pub struct ChipPage;
+    /// The badge page.
+    #[doc = include_str!("../../docs/elements/badge.md")]
+    pub struct BadgePage;
+}

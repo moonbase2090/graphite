@@ -18,6 +18,8 @@ renderer of its own; the packages below draw it.
 `graphite-lunatui` and `graphite-dioxus` build on Rust 1.88 outside the
 workspace. Nothing is published to crates.io or npm yet. The web layer is
 described in [docs/web-ui-design.md](https://github.com/moonbase2090/graphite/blob/main/docs/web-ui-design.md).
+Each chrome element has a reference page in
+[docs/elements](docs/elements/README.md).
 
 ## Token model
 

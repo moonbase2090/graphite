@@ -42,3 +42,26 @@ pub use picker::Picker;
 pub use side_rail::SideRail;
 pub use sidebar::Sidebar;
 pub use tabs_bar::TabsBar;
+
+/// The Quick start of each element page in `docs/elements`, compiled and run as a doctest.
+#[cfg(doctest)]
+pub mod element_pages {
+    /// The tabs bar page.
+    #[doc = include_str!("../../docs/elements/tabs-bar.md")]
+    pub struct TabsBarPage;
+    /// The side rail page.
+    #[doc = include_str!("../../docs/elements/side-rail.md")]
+    pub struct SideRailPage;
+    /// The sidebar page.
+    #[doc = include_str!("../../docs/elements/sidebar.md")]
+    pub struct SidebarPage;
+    /// The pane chrome page.
+    #[doc = include_str!("../../docs/elements/pane-chrome.md")]
+    pub struct PaneChromePage;
+    /// The legend page.
+    #[doc = include_str!("../../docs/elements/legend.md")]
+    pub struct LegendPage;
+    /// The picker page.
+    #[doc = include_str!("../../docs/elements/picker.md")]
+    pub struct PickerPage;
+}
