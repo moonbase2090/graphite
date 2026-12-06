@@ -46,12 +46,15 @@ mod tabs_bar;
 
 pub use cells::{CellMetrics, CELL_H, CELL_W, SCALE_MILLI};
 pub use chrome::{Badge, Chip, StatusDot};
-pub use layout::{legend_layout, picker_layout, side_rail_layout, tabs_bar_layout, RAIL_CELLS};
+pub use layout::{
+    legend_layout, picker_layout, side_rail_layout, sidebar_cell_view, tabs_bar_layout, RAIL_CELLS,
+    SIDEBAR_CELLS,
+};
 pub use legend::Legend;
 pub use pane::PaneChrome;
 pub use picker::Picker;
 pub use side_rail::{side_rail_request, SideRail, SideRailIds};
-pub use sidebar::Sidebar;
+pub use sidebar::{sidebar_request, Sidebar, SidebarIds};
 pub use tabs_bar::{tabs_bar_request, TabsBar, TabsBarIds};
 
 /// The Quick start of each element page in `docs/elements` that only this crate has, compiled
