@@ -195,6 +195,114 @@ if (!bootstrapIds || JSON.stringify(catalogIds) !== JSON.stringify(JSON.parse(bo
     };
     if (JSON.stringify(edges) !== JSON.stringify(expectedEdges)) { console.error("component edge mismatch", edges); failures++; }
 
+    // An agent drives each component through the accessibility tree, by role and accessible name,
+    // the way a person uses what they see. Each check below is named on that component's page.
+    const agent = await browser.newPage();
+    await agent.goto(`http://127.0.0.1:${port}/web/ui/README.md`);
+    await agent.addStyleTag({ content: tokens });
+    await agent.evaluate(async () => {
+      const ui = await import("/web/ui/index.js");
+      window.__events = [];
+      const save = ui.button("Save", () => window.__events.push("save"), "primary");
+      save.prepend(ui.icon("paperclip"));
+      const remove = ui.button("Delete", () => ui.confirmDialog("Delete this room?", () => window.__events.push("deleted"), { confirmLabel: "Delete" }), "danger");
+      const pick = document.createElement("select");
+      pick.append(new Option("One", "one"), new Option("Two", "two"));
+      document.body.replaceChildren(
+        save, remove,
+        ui.field({ id: "email", label: "Email", control: document.createElement("input"), error: "Use a company address." }),
+        ui.field({ id: "pick", label: "Pick", control: pick }),
+        ui.sideRail([{ id: "home", label: "Home", href: "#home" }, { id: "rooms", label: "Rooms", href: "#rooms" }], "rooms"),
+        ui.roomList([{ id: "general", label: "General" }, { id: "random", label: "Random" }], "general", room => window.__events.push(`room:${room.id}`)),
+        ui.themeMenu({ storageKey: "agent.theme", storage: null }),
+      );
+    });
+    const events = () => agent.evaluate(() => window.__events.splice(0));
+    const agentFail = (label, detail) => { console.error(label, detail); failures++; };
+    // A component that breaks fails its own check within the timeout; the pass goes on to the next one.
+    agent.setDefaultTimeout(5000);
+    const step = async (label, run) => { try { await run(); } catch (error) { agentFail(label, error.message.split("\n")[0]); } };
+
+    await step("agent: button", async () => {
+      await agent.getByRole("button", { name: "Save", exact: true }).click();
+      const imgs = await agent.getByRole("img").count();
+      const saveEvents = await events();
+      if (JSON.stringify(saveEvents) !== '["save"]' || imgs !== 0) agentFail("agent: button", { saveEvents, imgs });
+    });
+
+    await step("agent: field", async () => {
+      const email = agent.getByRole("textbox", { name: "Email" });
+      await email.fill("ada@example.com");
+      await agent.getByRole("combobox", { name: "Pick" }).selectOption({ label: "Two" });
+      const fieldState = await agent.evaluate(() => ({ email: document.querySelector("#email").value, invalid: document.querySelector("#email").getAttribute("aria-invalid"), pick: document.querySelector("#pick").value }));
+      if (JSON.stringify(fieldState) !== '{"email":"ada@example.com","invalid":"true","pick":"two"}') agentFail("agent: field", fieldState);
+    });
+
+    await step("agent: confirm dialog", async () => {
+      await agent.getByRole("button", { name: "Delete" }).click();
+      const dialog = agent.getByRole("dialog", { name: "Delete this room?" });
+      // A role query stops matching once the dialog closes; the element leaves the DOM in its close event, after the choice is handled.
+      const removed = () => agent.waitForFunction(() => !document.querySelector("dialog"));
+      await dialog.waitFor();
+      const focusedOnOpen = await agent.evaluate(() => document.activeElement.textContent);
+      await agent.keyboard.press("Escape");
+      await removed();
+      const afterEscape = await events();
+      await agent.getByRole("button", { name: "Delete" }).click();
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await removed();
+      const afterCancel = await events();
+      await agent.getByRole("button", { name: "Delete" }).click();
+      await dialog.getByRole("button", { name: "Delete" }).click();
+      await removed();
+      const afterConfirm = await events();
+      const dialogState = { focusedOnOpen, afterEscape, afterCancel, afterConfirm };
+      if (JSON.stringify(dialogState) !== '{"focusedOnOpen":"Cancel","afterEscape":[],"afterCancel":[],"afterConfirm":["deleted"]}') agentFail("agent: confirm dialog", dialogState);
+    });
+
+    await step("agent: side rail", async () => {
+      const rail = agent.getByRole("navigation", { name: "Primary" });
+      const railState = {
+        links: await rail.getByRole("link").allTextContents(),
+        current: await rail.getByRole("link", { name: "Rooms" }).getAttribute("aria-current"),
+        other: await rail.getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+      };
+      await rail.getByRole("link", { name: "Home" }).click();
+      railState.hash = await agent.evaluate(() => location.hash);
+      if (JSON.stringify(railState) !== '{"links":["Home","Rooms"],"current":"page","other":null,"hash":"#home"}') agentFail("agent: side rail", railState);
+    });
+
+    await step("agent: room list", async () => {
+      const rooms = agent.getByRole("list");
+      const roomState = {
+        current: await rooms.getByRole("link", { name: "General" }).getAttribute("aria-current"),
+        listName: await rooms.evaluate(list => list.getAttribute("aria-label") ?? list.getAttribute("aria-labelledby")),
+      };
+      const hashBefore = await agent.evaluate(() => location.hash);
+      await rooms.getByRole("link", { name: "Random" }).click();
+      roomState.events = await events();
+      roomState.hashKept = await agent.evaluate(before => location.hash === before, hashBefore);
+      if (JSON.stringify(roomState) !== '{"current":"page","listName":null,"events":["room:random"],"hashKept":true}') agentFail("agent: room list", roomState);
+    });
+
+    await step("agent: theme menu", async () => {
+      const opener = agent.getByText("Theme", { exact: true }).first();
+      await opener.click();
+      const themes = agent.getByRole("group", { name: "Theme" });
+      await themes.getByRole("radio", { name: "Forest Mint" }).check();
+      await agent.getByRole("group", { name: "Color scheme" }).getByRole("radio", { name: "Dark" }).check();
+      const menuState = {
+        radios: await themes.getByRole("radio").count(),
+        fallback: await themes.getByRole("radio", { name: "Indigo (default)" }).count(),
+        theme: await agent.evaluate(() => document.documentElement.dataset.theme),
+        scheme: await agent.evaluate(() => document.documentElement.dataset.scheme),
+      };
+      await agent.keyboard.press("Escape");
+      menuState.open = await agent.locator("details.gr-theme-menu").evaluate(menu => menu.open);
+      if (JSON.stringify(menuState) !== '{"radios":11,"fallback":1,"theme":"forest-mint","scheme":"dark","open":false}') agentFail("agent: theme menu", menuState);
+    });
+    await agent.close();
+
     const legacyGallery = await browser.newPage({ colorScheme: "dark" });
     // Stub the gallery module so only the blocking bootstrap sets the theme.
     await legacyGallery.route("**/web/ui/gallery.js", route => route.fulfill({ contentType: "text/javascript", body: "" }));
@@ -230,8 +338,10 @@ if (!bootstrapIds || JSON.stringify(catalogIds) !== JSON.stringify(JSON.parse(bo
     await writeCoverage();
     await browser.close();
     if (failures) process.exitCode = 1;
-    else console.log("Theme matrix (24 cases), pre-paint bootstrap, and field AX name/description passed.");
+    else console.log("Theme matrix (24 cases), pre-paint bootstrap, field AX name/description, and the agent pass over every component passed.");
   } finally {
+    // Close the browser on a thrown error too, or its process keeps this script running.
+    await browser.close().catch(() => {});
     server.close();
   }
 })().catch(error => { console.error(error); process.exitCode = 1; server.close(); });
