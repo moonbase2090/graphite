@@ -4,8 +4,8 @@
 use graphite_core::{contrast_ratio, sidebar_layout, Tokens};
 use graphite_core::{Dot, LegendRun, PaneStatus, Rect as PxRect, SidebarRow, TabText, DARK, LIGHT};
 use graphite_tui::{
-    legend_layout, picker_layout, tabs_bar_layout, Legend, PaneChrome, Picker, SideRail, Sidebar,
-    TabsBar, CELL_H, CELL_W,
+    legend_layout, picker_layout, side_rail_layout, tabs_bar_layout, Legend, PaneChrome, Picker,
+    SideRail, Sidebar, TabsBar, CELL_H, CELL_W,
 };
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -120,6 +120,69 @@ fn side_rail_snapshot_and_colors() {
     check("side_rail", &buf);
     assert_eq!(buf[(0, 1)].bg, rgb(DARK.status_bar));
     assert_eq!(buf[(3, 1)].bg, rgb(DARK.chip_active));
+}
+
+#[test]
+fn side_rail_layout_matches_what_the_widget_draws() {
+    let labels = ["main", "a-much-longer-space-name", "docs"];
+    for cols in [6, 12, 20, 33, 45, 60, 90] {
+        for current in [0, 1, 2] {
+            let layout = side_rail_layout(cols, 2, &labels, current);
+            let area = Rect::new(0, 0, cols, 2);
+            let mut buf = Buffer::empty(area);
+            SideRail::new(&labels, current, &DARK).render(area, &mut buf);
+            let row = |from: usize, to: usize| -> String {
+                (from..to.min(usize::from(cols)))
+                    .map(|x| buf[(x as u16, 1)].symbol().to_owned())
+                    .collect()
+            };
+            let case = format!("{cols} columns, current {current}");
+            for chip in &layout.chips {
+                let (x, w) = (chip.slot.x / CELL_W, chip.slot.w / CELL_W);
+                let bg = if chip.current {
+                    DARK.chip_active
+                } else {
+                    DARK.status_bar
+                };
+                for col in x..x + w {
+                    assert_eq!(
+                        buf[(col as u16, 1)].bg,
+                        rgb(bg),
+                        "{case}: chip {}",
+                        chip.index
+                    );
+                }
+                let drawn = row(x, x + w);
+                let label = &labels[chip.index];
+                let shown: String = label
+                    .chars()
+                    .take(drawn.chars().count().saturating_sub(4))
+                    .collect();
+                assert!(drawn.contains(&shown), "{case}: {drawn:?} shows {label:?}");
+                assert_eq!(chip.current, drawn.contains('●'), "{case}");
+                match chip.close {
+                    Some(close) => {
+                        assert_eq!(row(close.x / CELL_W, close.x / CELL_W + 1), "×", "{case}")
+                    }
+                    None => assert!(chip.clipped, "{case}"),
+                }
+            }
+            let text = row(0, usize::from(cols));
+            assert_eq!(
+                layout.plus.is_some(),
+                text.contains("+ New space"),
+                "{case}: {text:?}"
+            );
+            if let Some(plus) = layout.plus {
+                assert_eq!(
+                    row(plus.x / CELL_W + 1, plus.x / CELL_W + 12),
+                    "+ New space",
+                    "{case}"
+                );
+            }
+            assert_eq!(layout.chips.len() + layout.dropped, labels.len());
+        }
+    }
 }
 
 fn sidebar_rows() -> Vec<SidebarRow<'static>> {

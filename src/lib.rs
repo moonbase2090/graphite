@@ -22,6 +22,7 @@ mod raster;
 mod ring;
 mod scale;
 mod side_rail;
+mod side_rail_agent;
 mod sidebar;
 #[cfg(feature = "motion")]
 mod spring;
@@ -72,8 +73,13 @@ pub use scale::{
     SIDE_THUMB_W, TABS_BAR_H, WINDOW_PAD,
 };
 pub use side_rail::{
-    rail_chip_width, rail_close_width, rail_plus_width, RAIL_CHIP_H, RAIL_CHIP_PAD_X, RAIL_CLOSE_W,
-    RAIL_DOT, RAIL_TEXT,
+    rail_chip_width, rail_close_width, rail_hit, rail_layout, rail_plus_width, rail_walk, RailChip,
+    RailHit, RailLayout, RailSpacing, RAIL_CHIP_H, RAIL_CHIP_PAD_X, RAIL_CLOSE_W, RAIL_DOT,
+    RAIL_TEXT,
+};
+pub use side_rail_agent::{
+    find_space, rail_click, rail_controls, rail_key, rail_request, NamedRailControl, RailControl,
+    RailIntent, RailKey, RailOutcome, RailRequest, RailRequestError, RailRole, RailState, SpaceRef,
 };
 pub use sidebar::{
     sidebar_header_layout, sidebar_hit, sidebar_layout, sidebar_max_scroll, sidebar_rows_in_view,

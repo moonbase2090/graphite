@@ -35,7 +35,7 @@ mod style;
 mod tabs_bar;
 
 pub use cells::{CellMetrics, CELL_H, CELL_W, SCALE_MILLI};
-pub use layout::{legend_layout, picker_layout, tabs_bar_layout};
+pub use layout::{legend_layout, picker_layout, side_rail_layout, tabs_bar_layout, RAIL_CELLS};
 pub use legend::Legend;
 pub use pane::PaneChrome;
 pub use picker::Picker;
