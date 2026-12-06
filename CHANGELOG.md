@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Document the public items of `graphite-dioxus` (`ButtonVariant`, `NavigationItem`, `Button`, `IconName` and their variants and fields) and turn on the `missing_docs` lint in `graphite-tui`, `graphite-lunatui` and `graphite-dioxus`, as `graphite-core` and `graphite-css` already have. CI runs clippy and rustdoc with `-D warnings` for `graphite-tui` and the root workspace, and the `web-ui` workflow now runs clippy and rustdoc with `-D warnings` for `graphite-dioxus` too, so an undocumented public item fails the build in those crates. `graphite-lunatui` already runs both in its own job. `graphite-tui` and `graphite-lunatui` already documented every public item. Also drop a needless `clone` of a `Copy` callback in the dioxus confirm dialog.
+- Document every exported symbol of the Graphite web UI package with JSDoc: parameters, return values, thrown errors, the markup each function builds and an example, for `button`, `confirmDialog`, `field`, `icon`, `sideRail`, `roomList`, `initializeTheme`, `themeMenu`, `themes` and `themeIds`. No behavior changes.
 
 ## [0.1.8] - 2026-11-29
 

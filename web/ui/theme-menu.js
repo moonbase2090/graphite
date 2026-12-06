@@ -8,7 +8,25 @@ function savedTheme(storage, key, fallback) {
   } catch { return fallback; }
 }
 
-/** Build a theme chooser that follows system light/dark unless scheme is set. */
+/**
+ * Build a theme chooser that follows system light/dark unless scheme is set.
+ *
+ * Returns a `details.gr-menu.gr-theme-menu` with one radio per theme and one
+ * per color scheme (`system`, `light`, `dark`). A choice sets `data-theme` or
+ * `data-scheme` on the root element and saves `{ theme, scheme }` as JSON
+ * under `storageKey`; a storage error leaves the choice for the session only.
+ * The menu closes on Escape and on a click outside it, and stops listening
+ * once it is removed from the document.
+ *
+ * @param {object} options Menu options. `storageKey` is required.
+ * @param {string} options.storageKey Key to save the choice under.
+ * @param {string} [options.fallbackTheme="indigo"] Theme id marked default and used when nothing valid is saved.
+ * @param {Pick<Storage, "getItem" | "setItem"> | null} [options.storage] Storage to use; `localStorage` when omitted, none when `null`.
+ * @returns {HTMLDetailsElement} The new, detached menu element.
+ * @throws {TypeError} When `storageKey` is missing.
+ * @example
+ * header.append(themeMenu({ storageKey: "app.theme", fallbackTheme: "graphite" }));
+ */
 export function themeMenu({ storageKey, fallbackTheme = "indigo", storage } = {}) {
   if (!storageKey) throw new TypeError("storageKey is required");
   let storageArea = storage;

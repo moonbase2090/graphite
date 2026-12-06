@@ -2,7 +2,23 @@ import { button } from "./button.js";
 
 let dialogSequence = 0;
 
-/** Open an accessible native confirmation dialog and remove it after close. */
+/**
+ * Open an accessible native confirmation dialog and remove it after close.
+ *
+ * The dialog is a modal `<dialog class="gr-dialog">` labelled by its message,
+ * with a ghost cancel button and a primary confirm button. Focus starts on
+ * cancel. The element is removed from the document when it closes, and
+ * `onConfirm` runs only when the user chose to confirm (not on cancel or Escape).
+ *
+ * @param {string} message Text of the question, set as text content.
+ * @param {() => void} onConfirm Called after the dialog closes with the confirm choice.
+ * @param {object} [labels] Button labels.
+ * @param {string} [labels.confirmLabel="OK"] Label of the confirm button.
+ * @param {string} [labels.cancelLabel="Cancel"] Label of the cancel button.
+ * @returns {HTMLDialogElement} The open dialog element, already appended to `document.body`.
+ * @example
+ * confirmDialog("Delete this room?", () => removeRoom(), { confirmLabel: "Delete" });
+ */
 export function confirmDialog(message, onConfirm, { confirmLabel = "OK", cancelLabel = "Cancel" } = {}) {
   const dialog = document.createElement("dialog");
   dialog.className = "gr-dialog";
