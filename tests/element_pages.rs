@@ -32,8 +32,9 @@ const NOT_PAGES: [&str; 2] = ["README.md", "STANDARD.md"];
 /// Exported widget types that are not elements.
 const EXEMPT: [&str; 1] = ["CellMetrics"];
 /// Core modules that hold an element's layout; each must be a Source of some page.
-const CHROME_MODULES: [&str; 7] = [
+const CHROME_MODULES: [&str; 8] = [
     "src/tabs_bar.rs",
+    "src/tabs_bar_agent.rs",
     "src/side_rail.rs",
     "src/sidebar.rs",
     "src/pane.rs",
@@ -307,9 +308,18 @@ fn public_items(code: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for (index, line) in lines.iter().enumerate() {
         let trimmed = line.trim();
-        let Some(rest) = trimmed.strip_prefix("pub ") else {
+        let Some(mut rest) = trimmed.strip_prefix("pub ") else {
             continue;
         };
+        // A qualified function, such as `pub const fn`, declares the function, not a constant.
+        for qualifier in ["const ", "async ", "unsafe "] {
+            if rest
+                .strip_prefix(qualifier)
+                .is_some_and(|after| after.starts_with("fn "))
+            {
+                rest = &rest[qualifier.len()..];
+            }
+        }
         let mut declared = None;
         for keyword in [
             "fn ", "struct ", "enum ", "const ", "static ", "type ", "trait ",
@@ -855,6 +865,15 @@ fn check_rejects_an_unnamed_public_item() {
         |text| text.replace("`footer_y`", "footer_y"),
         "`footer_y` of `src/picker.rs` is not named",
     );
+}
+
+#[test]
+fn qualified_functions_are_functions_not_constants() {
+    let items = public_items(
+        "pub const fn name(self) {}\npub async fn load() {}\npub unsafe fn raw() {}\npub const LIMIT: usize = 1;",
+    );
+    let items: Vec<_> = items.iter().map(String::as_str).collect();
+    assert_eq!(items, ["LIMIT", "load", "name", "raw"]);
 }
 
 #[test]
