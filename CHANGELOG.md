@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Document the public items of `graphite-dioxus` (`ButtonVariant`, `NavigationItem`, `Button`, `IconName` and their variants and fields) and turn on the `missing_docs` lint in `graphite-tui`, `graphite-lunatui` and `graphite-dioxus`, as `graphite-core` and `graphite-css` already have. CI runs clippy and rustdoc with `-D warnings` for `graphite-tui` and the root workspace, and the `web-ui` workflow now runs clippy and rustdoc with `-D warnings` for `graphite-dioxus` too, so an undocumented public item fails the build in those crates. `graphite-lunatui` already runs both in its own job. `graphite-tui` and `graphite-lunatui` already documented every public item. Also drop a needless `clone` of a `Copy` callback in the dioxus confirm dialog.
+
 ## [0.1.8] - 2026-11-29
 
 - Add the `graphite-css` token generator, prefixed web roles, shared JavaScript controls and navigation, and the excluded `graphite-dioxus` components for web apps. The generated theme sheet follows app theme/scheme choices and derives control borders to meet 3:1 contrast.

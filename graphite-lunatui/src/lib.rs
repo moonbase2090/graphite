@@ -31,6 +31,8 @@
 //! TabsBar::new(&layout, &DARK).render(Rect::new(0, 0, 60, 3), &mut cx);
 //! ```
 
+#![warn(missing_docs)]
+
 mod cells;
 mod chrome;
 mod layout;

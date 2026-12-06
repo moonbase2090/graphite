@@ -22,6 +22,8 @@
 //! TabsBar::new(&layout, &DARK).render(area, &mut buf);
 //! ```
 
+#![warn(missing_docs)]
+
 mod cells;
 mod layout;
 mod legend;

@@ -43,6 +43,7 @@ jobs:
         with:
           toolchain: 1.88.0
           targets: wasm32-unknown-unknown
+          components: clippy
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,4 +55,8 @@ jobs:
         working-directory: web/ui
       - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - run: cargo test --manifest-path graphite-dioxus/Cargo.toml
+      - run: cargo clippy --manifest-path graphite-dioxus/Cargo.toml --all-targets -- -D warnings
+      - run: cargo doc --manifest-path graphite-dioxus/Cargo.toml --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
       - run: bash graphite-dioxus/scripts/test-browser.sh
