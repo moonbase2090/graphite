@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Document every exported symbol of the Graphite web UI package with JSDoc: parameters, return values, thrown errors, the markup each function builds and an example, for `button`, `confirmDialog`, `field`, `icon`, `sideRail`, `roomList`, `initializeTheme`, `themeMenu`, `themes` and `themeIds`. No behavior changes.
+
 ## [0.1.8] - 2026-11-29
 
 - Add the `graphite-css` token generator, prefixed web roles, shared JavaScript controls and navigation, and the excluded `graphite-dioxus` components for web apps. The generated theme sheet follows app theme/scheme choices and derives control borders to meet 3:1 contrast.

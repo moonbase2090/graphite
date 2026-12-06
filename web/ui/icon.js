@@ -4,7 +4,19 @@ const paths = Object.freeze({
   "rail-expand": ["M4 4h16v16H4z", "M9 4v16", "M13 9l3 3-3 3"],
 });
 
-/** Create a decorative inline SVG icon using DOM calls (CSP safe). */
+/**
+ * Create a decorative inline SVG icon using DOM calls (CSP safe).
+ *
+ * The icon is a 24 by 24 `<svg class="gr-icon">` hidden from assistive
+ * technology (`aria-hidden="true"`), so put any accessible name on its
+ * control. Known names are `paperclip`, `rail-collapse` and `rail-expand`.
+ *
+ * @param {"paperclip" | "rail-collapse" | "rail-expand"} name Which icon to draw.
+ * @returns {SVGSVGElement} The new, detached SVG element.
+ * @throws {TypeError} When `name` is not a known icon.
+ * @example
+ * toggle.prepend(icon("rail-collapse"));
+ */
 export function icon(name) {
   const segments = paths[name];
   if (!segments) throw new TypeError(`Unknown Graphite icon: ${name}`);
