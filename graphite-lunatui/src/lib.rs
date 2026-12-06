@@ -46,11 +46,11 @@ mod tabs_bar;
 
 pub use cells::{CellMetrics, CELL_H, CELL_W, SCALE_MILLI};
 pub use chrome::{Badge, Chip, StatusDot};
-pub use layout::{legend_layout, picker_layout, tabs_bar_layout};
+pub use layout::{legend_layout, picker_layout, side_rail_layout, tabs_bar_layout, RAIL_CELLS};
 pub use legend::Legend;
 pub use pane::PaneChrome;
 pub use picker::Picker;
-pub use side_rail::SideRail;
+pub use side_rail::{side_rail_request, SideRail, SideRailIds};
 pub use sidebar::Sidebar;
 pub use tabs_bar::{tabs_bar_request, TabsBar, TabsBarIds};
 

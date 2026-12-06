@@ -1,8 +1,9 @@
 //! Spaces rail widget.
 
-use crate::cells::{fill, text, CellMetrics, CELL_W, SCALE_MILLI};
+use crate::cells::{fill, text, CellMetrics, CELL_H, CELL_W, SCALE_MILLI};
+use crate::layout::RAIL_CELLS;
 use crate::style::{style, text_style};
-use graphite_core::{rail_chip_width, rail_plus_width, Tokens};
+use graphite_core::{rail_walk, Rect as PxRect, Tokens};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
@@ -37,38 +38,46 @@ impl Widget for SideRail<'_> {
             fill(buf, rule, style(t.status_line, t.status_line));
         }
         let y = area.y + area.height / 2;
-        let mut x = area.x + 1;
         let limit = area.right();
-        for (i, label) in self.labels.iter().enumerate() {
-            let current = i == self.current;
-            let w = (rail_chip_width(&CellMetrics, SCALE_MILLI, label, current) / CELL_W) as u16;
-            let (fg, bg) = if current {
-                (t.text_strong, t.chip_active)
-            } else {
-                (t.muted, t.status_bar)
-            };
-            fill(buf, Rect::new(x, y, w, 1).intersection(area), style(fg, bg));
-            let mut tx = x + 1;
-            if current {
-                text(buf, tx, y, limit, "●", style(t.working, bg));
-                tx += 2;
-            }
-            text(buf, tx, y, limit, label, text_style(fg, bg));
+        let rail = PxRect::new(
+            0,
+            0,
+            usize::from(area.width) * CELL_W,
+            usize::from(area.height) * CELL_H,
+        );
+        let col = |px: usize| area.x + (px / CELL_W) as u16;
+        let labels = self.labels;
+        let plus = rail_walk(
+            &CellMetrics,
+            SCALE_MILLI,
+            RAIL_CELLS,
+            rail,
+            labels,
+            self.current,
+            |chip| {
+                let (fg, bg) = if chip.current {
+                    (t.text_strong, t.chip_active)
+                } else {
+                    (t.muted, t.status_bar)
+                };
+                let x = col(chip.slot.x);
+                let w = (chip.slot.w / CELL_W) as u16;
+                fill(buf, Rect::new(x, y, w, 1).intersection(area), style(fg, bg));
+                let mut tx = x + 1;
+                if chip.current {
+                    text(buf, tx, y, limit, "●", style(t.working, bg));
+                    tx += 2;
+                }
+                text(buf, tx, y, limit, labels[chip.index], text_style(fg, bg));
+                if let Some(close) = chip.close {
+                    text(buf, col(close.x), y, limit, "×", text_style(t.muted, bg));
+                }
+            },
+        );
+        if let Some(plus) = plus {
             text(
                 buf,
-                x + w.saturating_sub(2),
-                y,
-                limit,
-                "×",
-                text_style(t.muted, bg),
-            );
-            x += w + 1;
-        }
-        let w = (rail_plus_width(&CellMetrics, SCALE_MILLI) / CELL_W) as u16;
-        if x + w <= limit {
-            text(
-                buf,
-                x + 1,
+                col(plus.x) + 1,
                 y,
                 limit,
                 "+ New space",
