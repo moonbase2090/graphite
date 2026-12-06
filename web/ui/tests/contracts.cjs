@@ -281,8 +281,11 @@ if (!bootstrapIds || JSON.stringify(catalogIds) !== JSON.stringify(JSON.parse(bo
       const hashBefore = await agent.evaluate(() => location.hash);
       await rooms.getByRole("link", { name: "Random" }).click();
       roomState.events = await events();
+      roomState.currentAfter = await rooms.locator('[aria-current="page"]').allTextContents();
+      await rooms.getByRole("link", { name: "General" }).press("Enter");
+      roomState.enter = await events();
       roomState.hashKept = await agent.evaluate(before => location.hash === before, hashBefore);
-      if (JSON.stringify(roomState) !== '{"current":"page","listName":null,"events":["room:random"],"hashKept":true}') agentFail("agent: room list", roomState);
+      if (JSON.stringify(roomState) !== '{"current":"page","listName":null,"events":["room:random"],"currentAfter":["General"],"enter":["room:general"],"hashKept":true}') agentFail("agent: room list", roomState);
     });
 
     await step("agent: theme menu", async () => {
@@ -302,6 +305,33 @@ if (!bootstrapIds || JSON.stringify(catalogIds) !== JSON.stringify(JSON.parse(bo
       if (JSON.stringify(menuState) !== '{"radios":11,"fallback":1,"theme":"forest-mint","scheme":"dark","open":false}') agentFail("agent: theme menu", menuState);
     });
     await agent.close();
+
+    // Every Quick start snippet of the reference pages runs without an error and puts something in the page,
+    // with the package name mapped to these modules.
+    const docs = path.join(root, "web/ui/docs");
+    const entries = JSON.parse(fs.readFileSync(path.join(root, "web/ui/package.json"), "utf8")).exports;
+    const specifier = name => `http://127.0.0.1:${port}/web/ui/${entries[name === "@moonbase2090/graphite-ui" ? "." : `./${name.split("/").pop()}`].slice(2)}`;
+    let snippets = 0;
+    for (const file of fs.readdirSync(docs).filter(name => name.endsWith(".md")).sort()) {
+      const quickStart = /^## Quick start\n([\s\S]*?)^## /m.exec(fs.readFileSync(path.join(docs, file), "utf8"));
+      for (const [, code] of quickStart ? quickStart[1].matchAll(/^```js\n([\s\S]*?)^```$/gm) : []) {
+        snippets += 1;
+        const snippetPage = await browser.newPage();
+        const errors = [];
+        snippetPage.on("pageerror", error => errors.push(error.message));
+        await snippetPage.goto(`http://127.0.0.1:${port}/web/ui/README.md`);
+        const source = code.replace(/from "(@moonbase2090\/graphite-ui[^"]*)"/g, (_, name) => `from "${specifier(name)}"`);
+        await snippetPage.evaluate(async source => {
+          document.body.replaceChildren();
+          const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+          try { await import(url); } finally { URL.revokeObjectURL(url); }
+        }, source).catch(error => errors.push(error.message.split("\n")[0]));
+        const built = await snippetPage.evaluate(() => document.body.childNodes.length);
+        if (errors.length || !built) { console.error(`quick start in ${file} failed`, { errors, built }); failures++; }
+        await snippetPage.close();
+      }
+    }
+    if (snippets < 8) { console.error(`quick start snippets: found ${snippets}, expected at least 8`); failures++; }
 
     const legacyGallery = await browser.newPage({ colorScheme: "dark" });
     // Stub the gallery module so only the blocking bootstrap sets the theme.
@@ -338,7 +368,7 @@ if (!bootstrapIds || JSON.stringify(catalogIds) !== JSON.stringify(JSON.parse(bo
     await writeCoverage();
     await browser.close();
     if (failures) process.exitCode = 1;
-    else console.log("Theme matrix (24 cases), pre-paint bootstrap, field AX name/description, and the agent pass over every component passed.");
+    else console.log("Theme matrix (24 cases), pre-paint bootstrap, field AX name/description, the agent pass over every component, and every Quick start snippet passed.");
   } finally {
     // Close the browser on a thrown error too, or its process keeps this script running.
     await browser.close().catch(() => {});

@@ -140,6 +140,11 @@ The seven components that exist:
 The JS package also exports `initializeTheme` (`theme-init.js`) and ships
 `theme-bootstrap.js` and `theme-catalog.js`.
 
+Each component has a reference page in [`web/ui/docs`](../web/ui/docs/index.md):
+options, markup, the tokens that paint it, how a person and an agent drive it,
+and its edge cases, with the theme catalog and tokens on the theming page. A
+test checks every page against the code.
+
 List with listbox selection, Tabs, Panel, a general Menu, and Toast are not
 built. They are an optional later feature and are not scheduled.
 
@@ -218,7 +223,13 @@ with no help text omits that element and its ID.
   combination of theme (unset, `graphite`, `indigo`, `forest-mint`),
   `data-scheme` (unset, light, dark) and system scheme (light, dark); field accessible names
   and descriptions in the default and invalid states; the dialog, navigation,
-  icon and theme menu behavior; and the gallery page.
+  icon and theme menu behavior; an agent pass that finds and drives each
+  component by role and accessible name only; every Quick start snippet of the
+  reference pages; and the gallery page.
+- **`web/ui` reference pages** (`node --test`): each page in `web/ui/docs` has
+  the sections and facts its standard asks for, and names every option,
+  default, class and token the code has. A self-test breaks the pages in each
+  of those ways and expects the check to fail.
 - **`graphite-dioxus`**: `dioxus-ssr` tests check that each component renders
   the contract markup, and a WASM build in Chromium checks dialog reactivity
   and closing the theme menu with Escape.
