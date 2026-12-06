@@ -73,6 +73,8 @@ pub struct TabSlot {
     pub close: Rect,
     /// The ellipsized label displayed in the chip.
     pub label: String,
+    /// The label as the host gave it, before ellipsizing.
+    pub full_label: String,
     /// The original metadata displayed in the chip.
     pub meta: Option<String>,
     /// The status dot to paint.
@@ -121,10 +123,14 @@ pub struct BarLayout {
     pub dropdown: Rect,
     /// The ellipsized space label.
     pub space_label: String,
+    /// The space label as the host gave it, before ellipsizing.
+    pub full_space_label: String,
     /// The divider's x coordinate.
     pub divider_x: usize,
     /// Tab slots that fit, in input order.
     pub tabs: Vec<TabSlot>,
+    /// How many input tabs, from the end, did not fit and have no slot.
+    pub dropped: usize,
     /// The new-tab button rectangle.
     pub plus: Rect,
     /// The optional command field rectangle.
@@ -182,6 +188,7 @@ pub fn bar_layout<M: TextMetrics + ?Sized>(
     let chip_y = y + (bar.h - chip_h) / 2;
     let mut x = p(BAR_PAD_X);
 
+    let full_space_label = space_label.to_owned();
     let space_label = ellipsize(
         metrics,
         Face::SemiBold,
@@ -275,6 +282,7 @@ pub fn bar_layout<M: TextMetrics + ?Sized>(
             chip,
             close,
             label,
+            full_label: tab.label.clone(),
             meta: tab.meta.clone(),
             dot: tab.dot,
             attention: tab.attention,
@@ -289,7 +297,9 @@ pub fn bar_layout<M: TextMetrics + ?Sized>(
         bar,
         dropdown,
         space_label,
+        full_space_label,
         divider_x,
+        dropped: tabs.len() - slots.len(),
         tabs: slots,
         plus,
         command,
