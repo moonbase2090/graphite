@@ -32,3 +32,6 @@ wildcards = "warn"
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+# graphite-lunatui takes lunatui from its own repository, pinned to one revision in
+# graphite-lunatui/Cargo.toml. No other git source is allowed.
+allow-git = ["https://github.com/moonbase2090/lunatui"]
