@@ -131,7 +131,7 @@ pub fn ConfirmDialog(
     }));
     let confirm_label = confirm_label.unwrap_or_else(|| "OK".to_owned());
     let cancel_label = cancel_label.unwrap_or_else(|| "Cancel".to_owned());
-    let cancel_for_key = on_cancel.clone();
+    let cancel_for_key = on_cancel;
     let cancel_for_button = on_cancel;
     let confirm_for_button = on_confirm;
     rsx! {
