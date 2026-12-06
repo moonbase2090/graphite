@@ -1,12 +1,15 @@
 //! Sidebar widget.
 
-use crate::cells::{cell_rect, display_width, fill, mid_row, text, text_right, Small};
+use crate::cells::{cell_rect, fill, mid_row, text, CellMetrics, CELL_H, CELL_W, SCALE_MILLI};
+use crate::layout::SIDEBAR_CELLS;
 use crate::style::{dot_color, style, text_style};
-use graphite_core::{SidebarLayout, SidebarRow, Tokens, SIDEBAR_ACTIONS};
+use graphite_core::{
+    sidebar_row_parts, Rect as PxRect, SidebarBadge, SidebarLayout, SidebarRow, Tokens,
+    SIDEBAR_ACTIONS,
+};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
-use std::fmt::Write;
 
 /// Draws a [`SidebarLayout`] with its visible rows.
 pub struct Sidebar<'a> {
@@ -63,48 +66,33 @@ impl Widget for Sidebar<'_> {
             };
             fill(buf, r, style(fg, bg));
             let y = mid_row(r);
-            let mut x = r.x + 1 + 2 * row.depth as u16;
-            if let Some(open) = row.chevron {
-                text(
-                    buf,
-                    x,
-                    y,
-                    r.right(),
-                    if open { "▾" } else { "▸" },
-                    text_style(t.muted, bg),
-                );
+            let px = PxRect::new(
+                usize::from(r.x) * CELL_W,
+                usize::from(r.y) * CELL_H,
+                usize::from(r.width) * CELL_W,
+                usize::from(r.height) * CELL_H,
+            );
+            let parts = sidebar_row_parts(&CellMetrics, SCALE_MILLI, SIDEBAR_CELLS, px, row);
+            let col = |px: usize| u16::try_from(px / CELL_W).unwrap_or(u16::MAX);
+            let end = r.right();
+            if let (Some(open), Some(at)) = (row.chevron, parts.chevron) {
+                let mark = if open { "▾" } else { "▸" };
+                text(buf, col(at.x), y, end, mark, text_style(t.muted, bg));
             }
-            x += 2;
-            if let Some(dot) = row.dot {
-                text(buf, x, y, r.right(), "●", style(dot_color(t, dot), bg));
+            if let (Some(dot), Some(at)) = (row.dot, parts.dot) {
+                text(buf, col(at.x), y, end, "●", style(dot_color(t, dot), bg));
             }
-            x += 2;
-            let mut right = r.right().saturating_sub(1);
-            let mut badge = Small::new();
-            if row.needs_you > 0 {
-                let _ = write!(badge, "{} needs you", row.needs_you);
-                text_right(
-                    buf,
-                    right,
-                    y,
-                    x,
-                    badge.as_str(),
-                    text_style(t.attention, bg),
-                );
-                right = right.saturating_sub(display_width(badge.as_str()) + 1);
-            } else if row.mail > 0 {
-                let _ = write!(badge, "{} mail", row.mail);
-                text_right(
-                    buf,
-                    right,
-                    y,
-                    x,
-                    badge.as_str(),
-                    text_style(t.unseen_text, bg),
-                );
-                right = right.saturating_sub(display_width(badge.as_str()) + 1);
+            if let (Some(badge), Some(at)) = (SidebarBadge::of(row), parts.badge) {
+                let tone = match badge {
+                    SidebarBadge::NeedsYou(_) => t.attention,
+                    SidebarBadge::Mail(_) => t.unseen_text,
+                };
+                let label = badge.text();
+                let (from, to) = (col(at.x), col(at.right()));
+                text(buf, from, y, to, label.as_str(), text_style(tone, bg));
             }
-            text(buf, x, y, right.max(x), row.label, text_style(fg, bg));
+            let (from, to) = (col(parts.label.x), col(parts.label.right()));
+            text(buf, from, y, to, row.label, text_style(fg, bg));
         }
         if let Some(thumb) = l.thumb.and_then(|th| cell_rect(area, th)) {
             fill(buf, thumb, style(t.separator, t.separator));

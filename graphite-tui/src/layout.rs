@@ -2,8 +2,9 @@
 
 use crate::cells::{CellMetrics, CELL_H, CELL_W, SCALE_MILLI};
 use graphite_core::{
-    bar_layout, legend_keys, rail_layout, theme_picker_layout, BarLayout, LegendPaint, LegendRun,
-    RailLayout, RailSpacing, Rect, TabText, ThemePickerLayout,
+    bar_layout, legend_keys, rail_layout, sidebar_view, theme_picker_layout, BarLayout,
+    LegendPaint, LegendRun, RailLayout, RailSpacing, Rect, SidebarLayout, SidebarRow,
+    SidebarRowSpacing, SidebarView, TabText, ThemePickerLayout,
 };
 
 /// The rail spacing that lands every chip on whole cells: one cell before the first chip and
@@ -19,6 +20,22 @@ pub const RAIL_CELLS: RailSpacing = RailSpacing {
 pub fn side_rail_layout(cols: u16, rows: u16, labels: &[&str], current: usize) -> RailLayout {
     let rail = Rect::new(0, 0, usize::from(cols) * CELL_W, usize::from(rows) * CELL_H);
     rail_layout(&CellMetrics, SCALE_MILLI, RAIL_CELLS, rail, labels, current)
+}
+
+/// The sidebar row spacing the cell widgets draw with: one cell of padding at each end, two cells
+/// of indent for each level of depth, two cells each for the chevron and the dot, and one cell
+/// between the label and the badge.
+pub const SIDEBAR_CELLS: SidebarRowSpacing = SidebarRowSpacing {
+    pad: CELL_W,
+    indent: 2 * CELL_W,
+    mark: 2 * CELL_W,
+    gap: CELL_W,
+};
+
+/// The [`SidebarView`] of `layout` with the host's full list of `rows`, measured as
+/// [`crate::Sidebar`] draws them when the column sits on whole cells.
+pub fn sidebar_cell_view<'a>(layout: &SidebarLayout, rows: &[SidebarRow<'a>]) -> SidebarView<'a> {
+    sidebar_view(&CellMetrics, SCALE_MILLI, SIDEBAR_CELLS, layout, rows)
 }
 
 /// Lays out the tabs bar across `cols` columns.

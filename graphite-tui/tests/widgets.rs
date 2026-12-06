@@ -1,11 +1,11 @@
 //! Buffer-snapshot tests: one text snapshot per widget plus token color checks.
 //! Run with `UPDATE_SNAPSHOTS=1` to rewrite the files in `tests/snapshots`.
 
-use graphite_core::{contrast_ratio, sidebar_layout, Tokens};
+use graphite_core::{contrast_ratio, sidebar_layout, SidebarBadge, Tokens};
 use graphite_core::{Dot, LegendRun, PaneStatus, Rect as PxRect, SidebarRow, TabText, DARK, LIGHT};
 use graphite_tui::{
-    legend_layout, picker_layout, side_rail_layout, tabs_bar_layout, Legend, PaneChrome, Picker,
-    SideRail, Sidebar, TabsBar, CELL_H, CELL_W,
+    legend_layout, picker_layout, side_rail_layout, sidebar_cell_view, tabs_bar_layout, Legend,
+    PaneChrome, Picker, SideRail, Sidebar, TabsBar, CELL_H, CELL_W,
 };
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -215,6 +215,90 @@ fn sidebar_snapshot_and_colors() {
     let selected = layout.rows[1];
     let (x, y) = (1, (selected.y / CELL_H) as u16);
     assert_eq!(buf[(x, y)].bg, rgb(DARK.tab_active));
+}
+
+#[test]
+fn sidebar_cell_view_matches_what_the_widget_draws() {
+    let row = |label, depth, chevron, mail, needs_you| SidebarRow {
+        slot: PxRect::new(0, 0, 0, 0),
+        depth,
+        chevron,
+        dot: chevron.is_none().then_some(Dot::Working),
+        label,
+        mail,
+        needs_you,
+        selected: false,
+        hovered: false,
+    };
+    let rows = [
+        row("main", 0, Some(true), 0, 0),
+        row("build", 1, None, 3, 0),
+        row("a-really-long-tab-label", 1, None, 0, 12),
+        row("docs", 0, Some(false), 140, 0),
+        row("notes-and-plans", 1, None, 0, 0),
+        row("ops", 2, None, 7, 1),
+    ];
+    let (mut clipped, mut whole) = (0, 0);
+    for cols in [9, 14, 20, 26, 32, 48] {
+        for scroll in [0, 2] {
+            let (area, column) = (
+                Rect::new(0, 0, cols, 14),
+                PxRect::new(0, 0, usize::from(cols) * CELL_W, 14 * CELL_H),
+            );
+            let layout = sidebar_layout(1000, column, rows.len(), scroll);
+            let mut buf = Buffer::empty(area);
+            Sidebar::new(&layout, &rows, &DARK).render(area, &mut buf);
+            let view = sidebar_cell_view(&layout, &rows);
+            assert_eq!(view.items.len(), 3);
+            for item in &view.items {
+                let (row, parts) = (&rows[item.index], item.parts);
+                let y0 = (item.slot.y + CELL_H / 2) / CELL_H;
+                let y1 = ((item.slot.y + item.slot.h + CELL_H / 2) / CELL_H).max(y0 + 1);
+                let y = (y0 + (y1 - y0) / 2) as u16;
+                let cells = |from: usize, to: usize| -> String {
+                    (from / CELL_W..to / CELL_W)
+                        .map(|x| buf[(x as u16, y)].symbol().to_owned())
+                        .collect()
+                };
+                let at = |r: PxRect| cells(r.x, r.x + CELL_W);
+                let mark = parts.chevron.map(at);
+                assert_eq!(
+                    mark.as_deref(),
+                    row.chevron
+                        .filter(|_| parts.chevron.is_some())
+                        .map(|open| if open { "▾" } else { "▸" })
+                );
+                if let Some(dot) = parts.dot {
+                    assert_eq!(at(dot), "●");
+                }
+                if let Some(badge) = parts.badge {
+                    let text = SidebarBadge::of(row).expect("a badge").text();
+                    let shown = badge.w / CELL_W;
+                    assert_eq!(
+                        cells(badge.x, badge.right()),
+                        text.as_str()[..shown],
+                        "{cols} {}",
+                        row.label
+                    );
+                }
+                let label = cells(parts.label.x, parts.label.right());
+                let drawn = label.trim_end();
+                let line = cells(0, usize::from(cols) * CELL_W);
+                if parts.clipped {
+                    clipped += 1;
+                    assert_eq!(drawn, &row.label[..label.len()], "{cols} {}", row.label);
+                    assert!(!line.contains(row.label), "{cols} {}", row.label);
+                } else {
+                    whole += 1;
+                    assert_eq!(drawn, row.label, "{cols} {}", row.label);
+                }
+            }
+        }
+    }
+    assert!(
+        clipped > 10 && whole > 10,
+        "{clipped} clipped, {whole} whole"
+    );
 }
 
 #[test]

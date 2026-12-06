@@ -24,6 +24,7 @@ mod scale;
 mod side_rail;
 mod side_rail_agent;
 mod sidebar;
+mod sidebar_agent;
 #[cfg(feature = "motion")]
 mod spring;
 #[cfg(feature = "states")]
@@ -82,9 +83,16 @@ pub use side_rail_agent::{
     RailIntent, RailKey, RailOutcome, RailRequest, RailRequestError, RailRole, RailState, SpaceRef,
 };
 pub use sidebar::{
-    sidebar_header_layout, sidebar_hit, sidebar_layout, sidebar_max_scroll, sidebar_rows_in_view,
-    sidebar_toggle_rect, SidebarHeaderLayout, SidebarHit, SidebarLayout, SidebarRow,
-    SIDEBAR_ACTIONS, SIDEBAR_ARRANGE,
+    sidebar_header_layout, sidebar_hit, sidebar_layout, sidebar_max_scroll, sidebar_row_parts,
+    sidebar_rows_in_view, sidebar_target, sidebar_toggle_rect, sidebar_view, BadgeText,
+    SidebarBadge, SidebarHeaderLayout, SidebarHit, SidebarItem, SidebarLayout, SidebarRow,
+    SidebarRowParts, SidebarRowSpacing, SidebarTarget, SidebarView, SIDEBAR_ACTIONS,
+    SIDEBAR_ARRANGE, SIDEBAR_TEXT,
+};
+pub use sidebar_agent::{
+    find_row, sidebar_click, sidebar_controls, sidebar_key, sidebar_request, NamedSidebarControl,
+    RowRef, SidebarControl, SidebarIntent, SidebarKey, SidebarOutcome, SidebarRequest,
+    SidebarRequestError, SidebarRole, SidebarState, SIDEBAR_ACTION_NAMES, SIDEBAR_LIST_NAME,
 };
 #[cfg(feature = "motion")]
 pub use spring::{
