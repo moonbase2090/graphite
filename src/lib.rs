@@ -28,6 +28,7 @@ mod spring;
 #[cfg(feature = "states")]
 mod state;
 mod tabs_bar;
+mod tabs_bar_agent;
 mod text;
 #[cfg(feature = "serde")]
 mod theme_file;
@@ -88,6 +89,10 @@ pub use state::{state_style, ColorDepth, StateStyle, WidgetState};
 pub use tabs_bar::{
     bar_hit, bar_layout, drop_target_rect, shift_bar, BarHit, BarLayout, Dot, DropTarget, TabSlot,
     TabText,
+};
+pub use tabs_bar_agent::{
+    bar_click, bar_controls, bar_key, bar_request, find_tab, BarControl, BarIntent, BarKey,
+    BarOutcome, BarRequest, BarRequestError, BarRole, BarState, NamedBarControl, TabRef,
 };
 pub use text::{ellipsize, Face, TextMetrics};
 #[cfg(feature = "serde")]
