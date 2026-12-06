@@ -10,8 +10,8 @@ export const themes = Object.freeze([
 ]);
 
 /**
- * Every theme id the menu and `initializeTheme` accept: `graphite` first, then the ids in {@link themes}.
+ * Every theme id the menu and `initializeTheme` accept: the ids in {@link themes}, in the same order, once each.
  *
  * @type {ReadonlyArray<string>}
  */
-export const themeIds = Object.freeze(["graphite", ...themes.map(([id]) => id)]);
+export const themeIds = Object.freeze(themes.map(([id]) => id));
