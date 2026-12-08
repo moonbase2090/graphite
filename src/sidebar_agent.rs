@@ -385,7 +385,8 @@ pub enum SidebarRequest<'a> {
     Toggle(RowRef<'a>),
     /// Run a footer action, by its index in [`crate::SIDEBAR_ACTIONS`].
     Press(usize),
-    /// Scroll the list by this many rows: down when positive, up when negative.
+    /// Scroll the list by this many rows: down when positive, up when negative. It stops at either
+    /// end, and does nothing when the list has no room for any row.
     Scroll(isize),
 }
 
@@ -463,9 +464,11 @@ pub fn sidebar_request(
             Some(SidebarIntent::Press(index)),
         ),
         SidebarRequest::Press(_) => return Err(SidebarRequestError::NotFound),
+        // With no room for any row there is nothing to scroll into view.
+        SidebarRequest::Scroll(_) if view.items.is_empty() => unchanged(state),
         SidebarRequest::Scroll(rows) => {
             let first = view.above;
-            let last = view.rows.len().saturating_sub(view.items.len().max(1));
+            let last = view.rows.len() - view.items.len();
             let to = if rows < 0 {
                 first.saturating_sub(rows.unsigned_abs())
             } else {
@@ -895,6 +898,24 @@ mod tests {
         assert_eq!(scroll(&end, isize::MIN), Ok((on_build, Some(0))));
         // The last offset a request reaches is the one the layout stops at.
         assert_eq!(sidebar_max_scroll(1000, 238, rows.len()), 3);
+    }
+
+    #[test]
+    fn scroll_requests_do_nothing_when_no_row_fits() {
+        let rows = tree();
+        let on_build = focus(SidebarControl::Row(1));
+        // 150 px leaves 8 px for the list: no 24 px row fits, so the view shows none.
+        for scroll in [0, 3] {
+            let view = view_of(&rows, scroll, 150);
+            assert!(view.items.is_empty());
+            for by in [1, 5, -1, isize::MIN, isize::MAX] {
+                assert_eq!(
+                    sidebar_request(&view, on_build, SidebarRequest::Scroll(by)),
+                    Ok(outcome(SidebarControl::Row(1), None, None)),
+                    "scrolled to {scroll}, by {by}"
+                );
+            }
+        }
     }
 
     #[test]
