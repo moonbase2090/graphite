@@ -155,7 +155,7 @@ The host owns the rows, the selection, which spaces are open and the scroll offs
 | focus | `SidebarRequest::Focus` with a `SidebarControl`, or `SidebarRequest::FocusRow`; `SidebarKey::Next`, `SidebarKey::Previous`, `SidebarKey::First` and `SidebarKey::Last` from the keyboard. `focused` in `sidebar_controls` says which control has it. | The widgets do not draw focus yet, so a person using keys cannot see it. |
 | select | `SidebarRequest::SelectRow` returns `SidebarIntent::Select`, as a press on the row does; the host sets `SidebarRow::selected`. `selected` in `sidebar_controls` reads it back. | none |
 | switch tab | Selecting a tab row: `SidebarRequest::SelectRow` by index or label, even for a row scrolled out of view. `SidebarRequest::Press` runs a footer action, such as `+ New tab`. | none |
-| expand | `SidebarRequest::Toggle` flips a space row, as a press on its chevron does, and `SidebarRequest::SetOpen` sets it; both return `SidebarIntent::SetOpen`. `open` in `sidebar_controls` reads it back. `SidebarRequest::Scroll` scrolls the list, stopping at either end. | The collapse toggle and the arrangement buttons are drawn by the host, which names them itself; `sidebar_hit` still resolves them. |
+| expand | `SidebarRequest::Toggle` flips a space row, as a press on its chevron does, and `SidebarRequest::SetOpen` sets it; both return `SidebarIntent::SetOpen`. `open` in `sidebar_controls` reads it back. `SidebarRequest::Scroll` scrolls the list, stopping at either end, and does nothing when no row fits. | The collapse toggle and the arrangement buttons are drawn by the host, which names them itself; `sidebar_hit` still resolves them. |
 | read state | `sidebar_controls` gives each control's role, full name, rectangle, depth, open state, badge, selection, focus and clipping, and `SidebarView::above` and `SidebarView::below` count the rows scrolled out. | none |
 
 In `graphite-lunatui`, `Sidebar::controls(ids, state)` registers these controls with lunatui when the frame's `RenderCx` has a hit map. The list is a lunatui tree with its scroll position. Each visible row is a list item with `selected`, a space row's open state as its checked state, and its badge text as its value. Each footer action is a button. Drawing does not change. A `SidebarIds` built with `SidebarIds::new(first)` gives each control its `HitId`: `SidebarIds::id` maps a control to its id and `SidebarIds::control` maps it back. To read focus, the host passes the focused control's id to `Agent::snapshot`. When a lunatui agent acts, the host takes the request, finds the control with `SidebarIds::control`, and passes `sidebar_request(control, action)` from `graphite_lunatui` to the core `sidebar_request`. That gives the same outcome as the press:
@@ -200,6 +200,7 @@ Lunatui refuses `Toggle` on a tab row. `Toggle` on the tree and moving a row ret
 | Moving focus | The keys walk every row and the actions, wrap at both ends, and ask for the scroll that shows a row. | `keys_walk_every_row_and_scroll_the_focus_into_view` |
 | Requests on rows scrolled out | They work and ask for the scroll; once the host scrolls, a press gives the same state; missing and shared labels are refused. | `requests_reach_rows_scrolled_out_and_name_missing_and_ambiguous_rows` |
 | Scroll requests | They move the view and stop at either end, where the layout stops. | `scroll_requests_move_the_view_and_stop_at_the_ends` |
+| A list with no room for a row | Scroll requests ask for no scroll and keep the focus. | `scroll_requests_do_nothing_when_no_row_fits` |
 | Rows go away under the focus | Focus moves to the last row, or clears; a row scrolled out keeps it. | `focus_follows_the_view_when_rows_go_away` |
 | A lunatui agent reads the sidebar | `Agent::snapshot` lists the tree, rows and actions with their roles, names, open state, badges and the scroll position, in the core's order. | `snapshot_lists_the_tree_rows_and_actions_with_their_roles_names_and_state` |
 | Registering controls | The drawn cells are the same with and without registration, and nothing registers unless asked. | `registering_sidebar_controls_does_not_change_the_drawing` |
@@ -242,6 +243,7 @@ Lunatui refuses `Toggle` on a tab row. `Toggle` on the tree and moving a row ret
 - `src/sidebar_agent.rs::keys_walk_every_row_and_scroll_the_focus_into_view`
 - `src/sidebar_agent.rs::requests_reach_rows_scrolled_out_and_name_missing_and_ambiguous_rows`
 - `src/sidebar_agent.rs::scroll_requests_move_the_view_and_stop_at_the_ends`
+- `src/sidebar_agent.rs::scroll_requests_do_nothing_when_no_row_fits`
 - `src/sidebar_agent.rs::focus_follows_the_view_when_rows_go_away`
 - `graphite-tui/tests/widgets.rs::sidebar_snapshot_and_colors`
 - `graphite-tui/tests/widgets.rs::sidebar_cell_view_matches_what_the_widget_draws`
