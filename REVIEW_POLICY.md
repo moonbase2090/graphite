@@ -37,7 +37,7 @@ The PR body has a **Proof** section with real evidence: test output, a CI run li
 ## 4. Trunk PRs
 
 - CI green, and the proof shows the change running, not just compiling.
-- Agentic validation: an agent other than the author builds and exercises the change.
+- Validation: the independent reviewer builds the head and exercises the changed behavior, including one or two edge cases, and records what they ran. A separate validation pass is needed only when the reviewer did not do this.
 - Independent review, preferably by a different model than the author.
 - Every finding is fixed or explicitly waived in the PR thread.
 - Then merge.
@@ -59,7 +59,7 @@ For every test, ask: would it fail if the behavior it names broke? If not, rejec
 
 ## 7. Merging
 
-- Merge commits only. No admin overrides.
+- Squash merges only. No merge commits, no rebase merges, no admin overrides.
 - Code-scanning threads are resolved only when they are report-only or addressed, never just to unblock a merge.
 - Releases and tags need owner approval.
 - Bumping Prismattyc's `graphite-core` pin is a separate trunk PR in Prismattyc.
