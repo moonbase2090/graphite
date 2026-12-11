@@ -164,6 +164,13 @@ impl Tokens {
     }
 
     /// Reads a theme file. Errors name the offending key.
+    ///
+    /// # Errors
+    ///
+    /// [`ThemeFileError::Syntax`] when the text is not TOML, [`ThemeFileError::Unknown`] for a key
+    /// that is not a token, [`ThemeFileError::Missing`] for an absent required key,
+    /// [`ThemeFileError::BadVariant`] when `variant` is not `"dark"` or `"light"`, and
+    /// [`ThemeFileError::BadColor`] when a color is not `#RRGGBB`.
     pub fn from_toml(text: &str) -> Result<Tokens, ThemeFileError> {
         let table: Table = text
             .parse()

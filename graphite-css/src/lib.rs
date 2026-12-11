@@ -5,7 +5,7 @@
 //! (which delegates to `derive_tokens`), with readable ink and focus colors
 //! resolved via `graphite_core::text_ink` and `graphite_core::accent`.
 
-#![warn(missing_docs)]
+#![warn(missing_docs, clippy::missing_errors_doc, clippy::missing_panics_doc)]
 
 use std::fmt::Write as _;
 

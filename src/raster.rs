@@ -44,6 +44,11 @@ pub struct PixelBuffer {
 
 impl PixelBuffer {
     /// Creates a buffer filled with `clear`.
+    ///
+    /// # Errors
+    ///
+    /// [`FramebufferError::SizeOverflow`] when `width * height * 4` does not fit in a `usize`, and
+    /// [`FramebufferError::AllocationFailed`] when the bytes cannot be reserved.
     pub fn new(width: usize, height: usize, clear: Rgba) -> Result<Self, FramebufferError> {
         let byte_len = width
             .checked_mul(height)

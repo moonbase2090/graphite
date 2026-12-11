@@ -31,7 +31,7 @@
 //! TabsBar::new(&layout, &DARK).render(Rect::new(0, 0, 60, 3), &mut cx);
 //! ```
 
-#![warn(missing_docs)]
+#![warn(missing_docs, clippy::missing_errors_doc, clippy::missing_panics_doc)]
 
 mod cells;
 mod chrome;
