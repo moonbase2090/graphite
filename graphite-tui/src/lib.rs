@@ -22,7 +22,7 @@
 //! TabsBar::new(&layout, &DARK).render(area, &mut buf);
 //! ```
 
-#![warn(missing_docs)]
+#![warn(missing_docs, clippy::missing_errors_doc, clippy::missing_panics_doc)]
 
 mod cells;
 mod layout;

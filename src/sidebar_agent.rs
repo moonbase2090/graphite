@@ -402,6 +402,11 @@ pub enum SidebarRequestError {
 }
 
 /// Finds the row `row` names, shown or scrolled out.
+///
+/// # Errors
+///
+/// [`SidebarRequestError::NotFound`] when the index is past the last row or no row has the label,
+/// and [`SidebarRequestError::Ambiguous`] with the number of matches when several rows share it.
 pub fn find_row(view: &SidebarView<'_>, row: RowRef<'_>) -> Result<usize, SidebarRequestError> {
     match row {
         RowRef::Index(index) if index < view.rows.len() => Ok(index),
@@ -425,6 +430,12 @@ pub fn find_row(view: &SidebarView<'_>, row: RowRef<'_>) -> Result<usize, Sideba
 /// Carries out an agent's request and returns the same outcome as the press or key that does the
 /// same thing. A request on a row scrolled out of view works too, and asks for the scroll that
 /// shows it. Opening an open space or closing a closed one focuses it and asks for nothing.
+///
+/// # Errors
+///
+/// [`SidebarRequestError::NotFound`] when the control, row or action is not there, and
+/// [`SidebarRequestError::Ambiguous`] when a label names several rows. Opening, closing or
+/// toggling a tab row gives [`SidebarRequestError::NoChildren`].
 pub fn sidebar_request(
     view: &SidebarView<'_>,
     state: SidebarState,

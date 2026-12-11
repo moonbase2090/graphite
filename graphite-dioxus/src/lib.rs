@@ -1,6 +1,6 @@
 //! Dioxus components implementing the Graphite UI HTML contracts.
 
-#![warn(missing_docs)]
+#![warn(missing_docs, clippy::missing_errors_doc, clippy::missing_panics_doc)]
 
 use dioxus::prelude::*;
 use dioxus::web::WebEventExt;
